@@ -1,0 +1,167 @@
+@page "/"
+@using RestaurantSystem.Client.Services
+@using RestaurantSystem.Shared.Dtos
+@using Microsoft.AspNetCore.Authorization
+@inject ApiService ApiService
+@inject NavigationManager NavManager
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+        <h3>Рестораны Новороссийска</h3>
+        <AuthorizeView>
+            <Authorized>
+                <div class="d-flex gap-2">
+                    @if (!restaurantsImported)
+                    {
+                        <button class="btn btn-success" @onclick="ImportFromOsm" disabled="@importing">
+                            @if (importing)
+                            {
+                                <span class="spinner-border spinner-border-sm me-1"></span>
+                                <span>Загрузка...</span>
+                            }
+                            else
+                            {
+                                <span>🌍 Загрузить из интернета</span>
+                            }
+                        </button>
+                    }
+                    <button class="btn btn-primary" @onclick="ShowAddForm">+ Добавить ресторан</button>
+                </div>
+            </Authorized>
+        </AuthorizeView>
+    </div>
+
+    @if (!string.IsNullOrEmpty(message))
+    {
+        <div class="alert alert-info">@message</div>
+    }
+
+    @if (showForm)
+    {
+        <div class="card mb-4 p-3">
+            <h5>Новый ресторан</h5>
+            <input @bind="newRestaurant.Name" class="form-control mb-2" placeholder="Название" />
+            <input @bind="newRestaurant.Description" class="form-control mb-2" placeholder="Описание" />
+            <input @bind="newRestaurant.Address" class="form-control mb-2" placeholder="Адрес" />
+            <button class="btn btn-success" @onclick="AddRestaurant">Сохранить</button>
+            <button class="btn btn-secondary ms-2" @onclick="() => showForm = false">Отмена</button>
+        </div>
+    }
+
+    <div class="row mb-3">
+        <div class="col-md-6">
+            <input @bind="searchTerm" @bind:event="oninput" @onkeyup="HandleSearch" class="form-control" placeholder="Поиск..." />
+        </div>
+    </div>
+
+    @if (restaurants == null)
+    {
+        <div class="spinner-border"></div>
+    }
+    else
+    {
+        <div class="row">
+            @foreach (var r in restaurants.Items)
+            {
+                <div class="col-md-4 mb-4">
+                    <div class="card h-100 shadow-sm">
+                        <div class="card-body">
+                            <h5 class="card-title">@r.Name</h5>
+                            <p class="card-text">@r.Description</p>
+                            <p class="card-text text-muted"><small>@r.Address</small></p>
+                            <div class="d-flex gap-2 mt-2">
+                                <a href="/restaurant/@r.Id" class="btn btn-outline-primary btn-sm">Меню</a>
+                                <AuthorizeView>
+                                    <Authorized>
+                                        <button class="btn btn-outline-danger btn-sm" @onclick="() => DeleteRestaurant(r.Id)">🗑 Удалить</button>
+                                    </Authorized>
+                                </AuthorizeView>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+
+        <nav>
+            <ul class="pagination">
+                @for (int i = 1; i <= Math.Ceiling((double)restaurants.TotalCount / 10); i++)
+                {
+                    var pageNum = i;
+                    <li class="page-item @(pageNum == currentPage ? "active" : "")">
+                        <button class="page-link" @onclick="() => ChangePage(pageNum)">@pageNum</button>
+                    </li>
+                }
+            </ul>
+        </nav>
+    }
+</div>
+
+@code {
+    private PagedResult<RestaurantDto>? restaurants;
+    private int currentPage = 1;
+    private string searchTerm = "";
+    private bool showForm = false;
+    private bool importing = false;
+    private bool restaurantsImported = false;
+    private string? message;
+    private RestaurantDto newRestaurant = new();
+
+    protected override async Task OnInitializedAsync() => await LoadRestaurants();
+
+    private async Task LoadRestaurants()
+    {
+        restaurants = await ApiService.GetRestaurantsAsync(currentPage, searchTerm);
+        if (restaurants != null && restaurants.TotalCount > 0)
+            restaurantsImported = true;
+    }
+
+    private async Task ChangePage(int page)
+    {
+        currentPage = page;
+        await LoadRestaurants();
+    }
+
+    private async Task HandleSearch()
+    {
+        currentPage = 1;
+        await LoadRestaurants();
+    }
+
+    private void ShowAddForm() => showForm = true;
+
+    private async Task AddRestaurant()
+    {
+        await ApiService.CreateRestaurantAsync(newRestaurant);
+        newRestaurant = new();
+        showForm = false;
+        await LoadRestaurants();
+    }
+
+    private async Task DeleteRestaurant(int id)
+    {
+        await ApiService.DeleteRestaurantAsync(id);
+        await LoadRestaurants();
+    }
+
+    private async Task ImportFromOsm()
+    {
+        importing = true;
+        message = null;
+        try
+        {
+            var count = await ApiService.ImportFromOsmAsync();
+            message = $"✅ Загружено {count} ресторанов!";
+            await LoadRestaurants();
+            restaurantsImported = true;
+        }
+        catch (Exception ex)
+        {
+            message = $"❌ Ошибка: {ex.Message}";
+        }
+        finally
+        {
+            importing = false;
+        }
+    }
+}

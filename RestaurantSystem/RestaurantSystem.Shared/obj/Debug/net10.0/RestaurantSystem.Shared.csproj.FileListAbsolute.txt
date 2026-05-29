@@ -1,0 +1,11 @@
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\bin\Debug\net10.0\RestaurantSystem.Shared.deps.json
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\bin\Debug\net10.0\RestaurantSystem.Shared.dll
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\bin\Debug\net10.0\RestaurantSystem.Shared.pdb
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\RestaurantSystem.Shared.GeneratedMSBuildEditorConfig.editorconfig
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\RestaurantSystem.Shared.AssemblyInfoInputs.cache
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\RestaurantSystem.Shared.AssemblyInfo.cs
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\RestaurantSystem.Shared.csproj.CoreCompileInputs.cache
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\RestaurantSystem.Shared.dll
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\refint\RestaurantSystem.Shared.dll
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\RestaurantSystem.Shared.pdb
+C:\Users\vladp\OneDrive\Desktop\кур\RestaurantSystem\RestaurantSystem.Shared\obj\Debug\net10.0\ref\RestaurantSystem.Shared.dll

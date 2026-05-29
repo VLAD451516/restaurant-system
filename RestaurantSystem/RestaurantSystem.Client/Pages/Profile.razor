@@ -1,0 +1,173 @@
+@page "/profile"
+@using RestaurantSystem.Client.Services
+@using RestaurantSystem.Shared.Dtos
+@using Blazored.LocalStorage
+@using RestaurantSystem.Client.Auth
+@inject ApiService ApiService
+@inject NavigationManager NavManager
+@inject ILocalStorageService LocalStorage
+@inject CustomAuthStateProvider AuthStateProvider
+
+<div class="container mt-4">
+    @if (profile == null)
+    {
+        <div class="d-flex justify-content-center mt-5">
+            <div class="spinner-border text-primary"></div>
+        </div>
+    }
+    else
+    {
+        <div class="row">
+            <!-- Левая колонка - аватарка и инфо -->
+            <div class="col-md-4">
+                <div class="card shadow-sm text-center p-4">
+                    <div class="mb-3">
+                        @if (!string.IsNullOrEmpty(profile.AvatarPath))
+                        {
+                            <img src="http://localhost:5182/api/files/@profile.AvatarPath"
+                                 class="rounded-circle"
+                                 style="width:120px;height:120px;object-fit:cover;" />
+                        }
+                        else
+                        {
+                            <div class="rounded-circle bg-primary d-flex align-items-center justify-content-center mx-auto"
+                                 style="width:120px;height:120px;">
+                                <span class="text-white fs-1">@profile.Username[0].ToString().ToUpper()</span>
+                            </div>
+                        }
+                    </div>
+
+                    @if (!editing)
+                    {
+                        <h4>@(string.IsNullOrEmpty(profile.DisplayName) ? profile.Username : profile.DisplayName)</h4>
+                        <p class="text-muted">@profile.Username</p>
+                        <p class="text-muted small">На сайте с @profile.CreatedAt.ToString("MMMM yyyy")</p>
+                        <button class="btn btn-outline-primary w-100 mb-2" @onclick="() => editing = true">
+                            ✏️ Редактировать профиль
+                        </button>
+                        <button class="btn btn-outline-danger w-100" @onclick="Logout">
+                            🚪 Выйти
+                        </button>
+                    }
+                    else
+                    {
+                        <div class="text-start">
+                            <div class="mb-3">
+                                <label class="form-label">Отображаемое имя</label>
+                                <input @bind="editDisplayName" class="form-control" placeholder="Введите имя" />
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label">Аватарка (загрузить файл)</label>
+                                <InputFile OnChange="HandleAvatarUpload" class="form-control" accept="image/*" />
+                                @if (uploadingAvatar)
+                                {
+                                    <small class="text-muted">Загрузка...</small>
+                                }
+                            </div>
+                            @if (!string.IsNullOrEmpty(saveMessage))
+                            {
+                                <div class="alert alert-success py-1">@saveMessage</div>
+                            }
+                            <button class="btn btn-success w-100 mb-2" @onclick="SaveProfile">💾 Сохранить</button>
+                            <button class="btn btn-secondary w-100" @onclick="() => editing = false">Отмена</button>
+                        </div>
+                    }
+                </div>
+            </div>
+
+            <!-- Правая колонка - избранные рестораны -->
+            <div class="col-md-8">
+                <div class="card shadow-sm p-4">
+                    <h5 class="mb-3">❤️ Избранные рестораны</h5>
+                    @if (profile.FavoriteRestaurants.Count == 0)
+                    {
+                        <p class="text-muted">Пока нет избранных ресторанов. Добавьте рестораны в избранное на главной странице!</p>
+                    }
+                    else
+                    {
+                        <div class="row">
+                            @foreach (var r in profile.FavoriteRestaurants)
+                            {
+                                <div class="col-md-6 mb-3">
+                                    <div class="card h-100 shadow-sm">
+                                        <div class="card-body">
+                                            <h6 class="card-title">@r.Name</h6>
+                                            <p class="card-text text-muted small">@r.Address</p>
+                                            <div class="d-flex gap-2">
+                                                <a href="/restaurant/@r.Id" class="btn btn-sm btn-outline-primary">Меню</a>
+                                                <button class="btn btn-sm btn-outline-danger" @onclick="() => RemoveFavorite(r.Id)">❌</button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            }
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private UserProfileDto? profile;
+    private bool editing = false;
+    private bool uploadingAvatar = false;
+    private string editDisplayName = "";
+    private string? saveMessage;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadProfile();
+    }
+
+    private async Task LoadProfile()
+    {
+        profile = await ApiService.GetProfileAsync();
+        if (profile == null)
+        {
+            NavManager.NavigateTo("/login");
+            return;
+        }
+        editDisplayName = profile.DisplayName ?? "";
+    }
+
+    private async Task SaveProfile()
+    {
+        await ApiService.UpdateProfileAsync(new UpdateProfileRequest
+        {
+            DisplayName = editDisplayName,
+            AvatarPath = profile?.AvatarPath
+        });
+        saveMessage = "Сохранено!";
+        await LoadProfile();
+        await Task.Delay(2000);
+        saveMessage = null;
+        editing = false;
+    }
+
+    private async Task HandleAvatarUpload(InputFileChangeEventArgs e)
+    {
+        uploadingAvatar = true;
+        var file = e.File;
+        var content = new MultipartFormDataContent();
+        var stream = file.OpenReadStream(5 * 1024 * 1024);
+        content.Add(new StreamContent(stream), "file", file.Name);
+        var fileName = await ApiService.UploadFileAsync(content);
+        if (profile != null) profile.AvatarPath = fileName;
+        uploadingAvatar = false;
+    }
+
+    private async Task RemoveFavorite(int restaurantId)
+    {
+        await ApiService.RemoveFavoriteAsync(restaurantId);
+        await LoadProfile();
+    }
+
+    private async Task Logout()
+    {
+        await LocalStorage.RemoveItemAsync("authToken");
+        AuthStateProvider.NotifyUserLogout();
+        NavManager.NavigateTo("/login");
+    }
+}
